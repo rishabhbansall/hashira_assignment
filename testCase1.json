@@ -1,0 +1,97 @@
+const fs = require('fs');
+
+// Function to convert a number from any base to decimal
+function convertFromBase(value, base) {
+    return BigInt(parseInt(value, base));
+}
+
+// Lagrange interpolation to find f(0) which is the secret
+function lagrangeInterpolation(points) {
+    const n = points.length;
+    let result = BigInt(0);
+    
+    for (let i = 0; i < n; i++) {
+        let term = points[i].y;
+        
+        for (let j = 0; j < n; j++) {
+            if (i !== j) {
+                // Calculate (0 - x_j) / (x_i - x_j)
+                // Since we want f(0), numerator is (0 - x_j) = -x_j
+                const numerator = -points[j].x;
+                const denominator = points[i].x - points[j].x;
+                term = term * BigInt(numerator) / BigInt(denominator);
+            }
+        }
+        
+        result += term;
+    }
+    
+    return result;
+}
+
+// Main function to solve the secret sharing problem
+function solveSecretSharing(filename) {
+    try {
+        // Read JSON file
+        const data = JSON.parse(fs.readFileSync(filename, 'utf8'));
+        
+        const n = data.keys.n;
+        const k = data.keys.k;
+        
+        console.log(n = ${n}, k = ${k});
+        
+        // Parse and decode points
+        const points = [];
+        
+        for (let i = 1; i <= n; i++) {
+            if (data[i.toString()]) {
+                const x = BigInt(i);
+                const base = parseInt(data[i.toString()].base);
+                const encodedValue = data[i.toString()].value;
+                
+                // Decode y value from given base to decimal
+                const y = convertFromBase(encodedValue, base);
+                
+                points.push({ x: x, y: y });
+                console.log(Point ${i}: x = ${x}, y = ${y} (decoded from base ${base}));
+            }
+        }
+        
+        // We only need k points for interpolation
+        const selectedPoints = points.slice(0, k);
+        console.log(Using first ${k} points for interpolation...);
+        
+        // Find the secret using Lagrange interpolation
+        const secret = lagrangeInterpolation(selectedPoints);
+        
+        console.log(\nSecret (constant term c): ${secret});
+        return secret;
+        
+    } catch (error) {
+        console.error('Error:', error.message);
+    }
+}
+
+// Create test case files
+const testCase1 = {
+    "keys": {
+        "n": 4,
+        "k": 3
+    },
+    "1": {
+        "base": "10",
+        "value": "4"
+    },
+    "2": {
+        "base": "2",
+        "value": "111"
+    },
+    "3": {
+        "base": "10",
+        "value": "12"
+    },
+    "6": {
+        "base": "4",
+        "value": "213"
+    }
+};
